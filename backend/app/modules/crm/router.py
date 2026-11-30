@@ -77,8 +77,8 @@ async def page_query(
 
 
 def paging(page: int, page_size: int) -> tuple[int, int]:
-    if page < 1 or page_size < 1 or page_size > 200:
-        raise HTTPException(status_code=422, detail="page must be >= 1 and page_size must be between 1 and 200")
+    if page < 1 or page_size < 1 or page_size > 500:
+        raise HTTPException(status_code=422, detail="page must be >= 1 and page_size must be between 1 and 500")
     return page, page_size
 
 

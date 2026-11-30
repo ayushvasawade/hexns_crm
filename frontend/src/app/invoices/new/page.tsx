@@ -87,6 +87,7 @@ export default function NewInvoicePage() {
   );
   const [hasEditedInvNum, setHasEditedInvNum] = useState(false);
   const [invoiceNumber, setInvoiceNumber] = useState(suggestedInvNum);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!hasEditedInvNum) {
@@ -567,6 +568,9 @@ export default function NewInvoicePage() {
   const grandTotal = netTaxableAmount + totalGst;
 
   const handleCreateInvoice = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
     let clientToUse = client;
     if (!clientToUse) {
       if (clientSearchTerm.trim()) {
@@ -625,37 +629,38 @@ export default function NewInvoicePage() {
     }
 
     try {
-      // Auto-save any custom line items marked with saveToCatalogue
-      const processedLines = [...lineItems];
-      for (let i = 0; i < processedLines.length; i++) {
-        const item = processedLines[i];
-        if (item.saveToCatalogue && !item.isSavedToCatalogue && item.serviceName.trim()) {
-          try {
-            const created = await addService({
-              serviceName: item.serviceName.trim(),
-              category: item.category || 'Other / Custom Services',
-              description: item.description || '',
-              billingUnit: item.billingUnit || 'Per Deliverable',
-              sacCode: item.sacCode || '998311',
-              minPrice: item.negotiatedUnitPrice > 0 ? item.negotiatedUnitPrice : 0,
-              defaultPrice: item.negotiatedUnitPrice > 0 ? item.negotiatedUnitPrice : 0,
-              maxPrice: item.negotiatedUnitPrice > 0 ? Math.round(item.negotiatedUnitPrice * 1.5) : 0,
-              internalCostPrice: 0,
-              gstRate: item.gstRate || 18,
-              status: 'Active',
-            });
-            processedLines[i] = {
-              ...item,
-              serviceId: created.id,
-              isOther: false,
-              saveToCatalogue: false,
-              isSavedToCatalogue: true
-            };
-          } catch (saveErr) {
-            console.error('Failed to auto-save custom service:', saveErr);
+      // Auto-save any custom line items marked with saveToCatalogue in parallel
+      const processedLines = await Promise.all(
+        lineItems.map(async (item) => {
+          if (item.saveToCatalogue && !item.isSavedToCatalogue && item.serviceName.trim()) {
+            try {
+              const created = await addService({
+                serviceName: item.serviceName.trim(),
+                category: item.category || 'Other / Custom Services',
+                description: item.description || '',
+                billingUnit: item.billingUnit || 'Per Deliverable',
+                sacCode: item.sacCode || '998311',
+                minPrice: item.negotiatedUnitPrice > 0 ? item.negotiatedUnitPrice : 0,
+                defaultPrice: item.negotiatedUnitPrice > 0 ? item.negotiatedUnitPrice : 0,
+                maxPrice: item.negotiatedUnitPrice > 0 ? Math.round(item.negotiatedUnitPrice * 1.5) : 0,
+                internalCostPrice: 0,
+                gstRate: item.gstRate || 18,
+                status: 'Active',
+              });
+              return {
+                ...item,
+                serviceId: created.id,
+                isOther: false,
+                saveToCatalogue: false,
+                isSavedToCatalogue: true
+              };
+            } catch (saveErr) {
+              console.error('Failed to auto-save custom service:', saveErr);
+            }
           }
-        }
-      }
+          return item;
+        })
+      );
 
       const newInv = await addInvoice({
         invoiceNumber,
@@ -701,20 +706,21 @@ export default function NewInvoicePage() {
         clientAddress.trim() !== (clientToUse.registeredAddress || '') ||
         clientBrand.trim() !== (clientToUse.brandTradeName || '')
       )) {
-        try {
-          await updateClient(clientToUse.id, {
-            registeredAddress: clientAddress.trim(),
-            mobile: clientContactNo.trim(),
-            brandTradeName: clientBrand.trim() || clientToUse.legalEntityName,
-          });
-        } catch (e) {
+        void updateClient(clientToUse.id, {
+          registeredAddress: clientAddress.trim(),
+          mobile: clientContactNo.trim(),
+          brandTradeName: clientBrand.trim() || clientToUse.legalEntityName,
+        }).catch((e) => {
           console.error('Failed to sync client profile:', e);
-        }
+        });
       }
 
       router.push(`/invoices/${newInv.id}`);
     } catch (err: any) {
       alert(err?.message || 'Failed to create invoice');
+    }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -734,6 +740,7 @@ export default function NewInvoicePage() {
 
         <button 
           onClick={handleCreateInvoice}
+          disabled={isSubmitting}
           style={{
             padding: '0.5rem 1.25rem',
             backgroundColor: '#171717',
@@ -743,11 +750,13 @@ export default function NewInvoicePage() {
             fontWeight: 700,
             display: 'flex',
             alignItems: 'center',
-            gap: '6px'
+            gap: '6px',
+            opacity: isSubmitting ? 0.65 : 1,
+            cursor: isSubmitting ? 'wait' : 'pointer'
           }}
         >
           <Check size={14} />
-          <span>Generate Tax Invoice</span>
+          <span>{isSubmitting ? 'Generating Invoice...' : 'Generate Tax Invoice'}</span>
         </button>
       </div>
 

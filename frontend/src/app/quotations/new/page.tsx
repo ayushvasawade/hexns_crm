@@ -114,6 +114,7 @@ export default function QuotationBuilderPage() {
   const [hasEditedQuoteNum, setHasEditedQuoteNum] = useState(false);
 
   const [quotationNumber, setQuotationNumber] = useState(suggestedQuoteNum);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!hasEditedQuoteNum) {
@@ -913,10 +914,13 @@ export default function QuotationBuilderPage() {
   // Handle Save
 
   const handleSaveQuotation = async (status: 'Draft' | 'Sent') => {
+    if (isSubmitting) return;
     if (discountError) {
       alert(discountError);
       return;
     }
+    setIsSubmitting(true);
+    try {
 
     let clientToUse = selectedClient;
 
@@ -1020,37 +1024,38 @@ export default function QuotationBuilderPage() {
 
     try {
 
-      // Auto-save any custom line items marked with saveToCatalogue
-      const processedLines = [...lineItems];
-      for (let i = 0; i < processedLines.length; i++) {
-        const item = processedLines[i];
-        if (item.saveToCatalogue && !item.isSavedToCatalogue && item.serviceName.trim()) {
-          try {
-            const created = await addService({
-              serviceName: item.serviceName.trim(),
-              category: item.category || 'Other / Custom Services',
-              description: item.description || '',
-              billingUnit: item.billingUnit || 'Per Deliverable',
-              sacCode: item.sacCode || '998311',
-              minPrice: item.negotiatedUnitPrice > 0 ? item.negotiatedUnitPrice : 0,
-              defaultPrice: item.negotiatedUnitPrice > 0 ? item.negotiatedUnitPrice : 0,
-              maxPrice: item.negotiatedUnitPrice > 0 ? Math.round(item.negotiatedUnitPrice * 1.5) : 0,
-              internalCostPrice: 0,
-              gstRate: item.gstRate || 18,
-              status: 'Active',
-            });
-            processedLines[i] = {
-              ...item,
-              serviceId: created.id,
-              isOther: false,
-              saveToCatalogue: false,
-              isSavedToCatalogue: true
-            };
-          } catch (saveErr) {
-            console.error('Failed to auto-save custom service to catalogue:', saveErr);
+      // Auto-save any custom line items marked with saveToCatalogue in parallel
+      const processedLines = await Promise.all(
+        lineItems.map(async (item) => {
+          if (item.saveToCatalogue && !item.isSavedToCatalogue && item.serviceName.trim()) {
+            try {
+              const created = await addService({
+                serviceName: item.serviceName.trim(),
+                category: item.category || 'Other / Custom Services',
+                description: item.description || '',
+                billingUnit: item.billingUnit || 'Per Deliverable',
+                sacCode: item.sacCode || '998311',
+                minPrice: item.negotiatedUnitPrice > 0 ? item.negotiatedUnitPrice : 0,
+                defaultPrice: item.negotiatedUnitPrice > 0 ? item.negotiatedUnitPrice : 0,
+                maxPrice: item.negotiatedUnitPrice > 0 ? Math.round(item.negotiatedUnitPrice * 1.5) : 0,
+                internalCostPrice: 0,
+                gstRate: item.gstRate || 18,
+                status: 'Active',
+              });
+              return {
+                ...item,
+                serviceId: created.id,
+                isOther: false,
+                saveToCatalogue: false,
+                isSavedToCatalogue: true
+              };
+            } catch (saveErr) {
+              console.error('Failed to auto-save custom service to catalogue:', saveErr);
+            }
           }
-        }
-      }
+          return item;
+        })
+      );
 
       const saved = await addQuotation({
 
@@ -1129,15 +1134,13 @@ export default function QuotationBuilderPage() {
         selectedClientPhone.trim() !== (clientToUse.mobile || clientToUse.officialPhone || '') ||
         selectedClientBrand.trim() !== (clientToUse.brandTradeName || '')
       )) {
-        try {
-          await updateClient(clientToUse.id, {
-            registeredAddress: selectedClientAddress.trim(),
-            mobile: selectedClientPhone.trim(),
-            brandTradeName: selectedClientBrand.trim() || clientToUse.legalEntityName,
-          });
-        } catch (e) {
+        void updateClient(clientToUse.id, {
+          registeredAddress: selectedClientAddress.trim(),
+          mobile: selectedClientPhone.trim(),
+          brandTradeName: selectedClientBrand.trim() || clientToUse.legalEntityName,
+        }).catch((e) => {
           console.warn('Failed to sync client profile:', e);
-        }
+        });
       }
 
       router.push(`/quotations/${saved.id}`);
@@ -1147,7 +1150,9 @@ export default function QuotationBuilderPage() {
       alert(err?.message || 'Failed to save quotation');
 
     }
-
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
 
@@ -1269,6 +1274,7 @@ export default function QuotationBuilderPage() {
           <button 
 
             onClick={() => handleSaveQuotation('Draft')}
+            disabled={isSubmitting}
 
             style={{
 
@@ -1290,7 +1296,11 @@ export default function QuotationBuilderPage() {
 
               alignItems: 'center',
 
-              gap: '6px'
+              gap: '6px',
+
+              opacity: isSubmitting ? 0.65 : 1,
+
+              cursor: isSubmitting ? 'wait' : 'pointer'
 
             }}
 
@@ -1298,13 +1308,14 @@ export default function QuotationBuilderPage() {
 
             <Save size={14} />
 
-            <span>Save Draft</span>
+            <span>{isSubmitting ? 'Saving...' : 'Save Draft'}</span>
 
           </button>
 
           <button 
 
             onClick={() => handleSaveQuotation('Sent')}
+            disabled={isSubmitting}
 
             style={{
 
@@ -1324,7 +1335,11 @@ export default function QuotationBuilderPage() {
 
               alignItems: 'center',
 
-              gap: '6px'
+              gap: '6px',
+
+              opacity: isSubmitting ? 0.65 : 1,
+
+              cursor: isSubmitting ? 'wait' : 'pointer'
 
             }}
 
@@ -1332,7 +1347,7 @@ export default function QuotationBuilderPage() {
 
             <Check size={14} />
 
-            <span>Generate & Send</span>
+            <span>{isSubmitting ? 'Generating...' : 'Generate & Send'}</span>
 
           </button>
 

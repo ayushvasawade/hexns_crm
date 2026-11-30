@@ -61,29 +61,50 @@ async def build_lines(
     line_model: type[QuotationLineItem] | type[InvoiceLineItem],
     parent_field: str,
 ) -> tuple[list[object], dict[str, Decimal]]:
+    input_list = list(inputs)
+    service_ids = {item.service_id for item in input_list if item.service_id}
+    package_ids = {item.package_id for item in input_list if item.package_id}
+
+    services_by_id: dict[UUID, Service] = {}
+    if service_ids:
+        svc_rows = await db.scalars(
+            select(Service).where(Service.owner_id == owner_id, Service.id.in_(service_ids))
+        )
+        services_by_id = {svc.id: svc for svc in svc_rows}
+
+    packages_by_id: dict[UUID, Package] = {}
+    package_items_set: set[tuple[UUID, UUID]] = set()
+    if package_ids:
+        pkg_rows = await db.scalars(
+            select(Package).where(Package.owner_id == owner_id, Package.id.in_(package_ids))
+        )
+        packages_by_id = {pkg.id: pkg for pkg in pkg_rows}
+        if any(item.package_id and item.service_id for item in input_list):
+            pi_rows = await db.scalars(
+                select(PackageItem).where(PackageItem.package_id.in_(package_ids))
+            )
+            package_items_set = {(pi.package_id, pi.service_id) for pi in pi_rows}
+
     lines: list[object] = []
     subtotal = Decimal("0")
     item_discount_total = Decimal("0")
     taxable_before_document_discount = Decimal("0")
 
-    for item in inputs:
+    for item in input_list:
         if not item.service_id and not item.package_id and item.selected_tier != "CUSTOM":
             raise HTTPException(status_code=422, detail="Catalogue line items must reference a service or package")
-        service = await owned_service(db, owner_id, item.service_id) if item.service_id else None
+        service = None
+        if item.service_id:
+            service = services_by_id.get(item.service_id)
+            if service is None:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
         package = None
         if item.package_id:
-            package = await db.scalar(select(Package).where(Package.id == item.package_id, Package.owner_id == owner_id))
+            package = packages_by_id.get(item.package_id)
             if package is None:
                 raise HTTPException(status_code=404, detail="Package not found")
-            if item.service_id:
-                package_service = await db.scalar(
-                    select(PackageItem).where(
-                        PackageItem.package_id == package.id,
-                        PackageItem.service_id == item.service_id,
-                    )
-                )
-                if package_service is None:
-                    raise HTTPException(status_code=422, detail="Service is not part of the selected package")
+            if item.service_id and (package.id, item.service_id) not in package_items_set:
+                raise HTTPException(status_code=422, detail="Service is not part of the selected package")
         if service:
             service_name = service.service_name
             category = service.category

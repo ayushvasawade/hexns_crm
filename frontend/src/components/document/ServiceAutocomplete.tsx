@@ -25,23 +25,34 @@ export function ServiceAutocomplete({
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const filteredServices = useMemo(() => {
-    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (terms.length === 0) return services;
-
-    return services.filter(service => {
-      const searchableText = [
+  const indexedServices = useMemo(() => {
+    return services.map(service => ({
+      service,
+      searchableText: [
         service.serviceName,
         service.category,
         service.groupCategory,
         service.description,
         service.billingUnit,
         service.sacCode,
-      ].filter(Boolean).join(' ').toLowerCase();
+      ].filter(Boolean).join(' ').toLowerCase(),
+    }));
+  }, [services]);
 
-      return terms.every(term => searchableText.includes(term));
-    });
-  }, [query, services]);
+  const filteredServices = useMemo(() => {
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (terms.length === 0) return services;
+
+    return indexedServices
+      .filter(entry => terms.every(term => entry.searchableText.includes(term)))
+      .map(entry => entry.service);
+  }, [query, services, indexedServices]);
+
+  const MAX_VISIBLE_RESULTS = 40;
+  const visibleServices = useMemo(
+    () => filteredServices.slice(0, MAX_VISIBLE_RESULTS),
+    [filteredServices]
+  );
 
   useEffect(() => {
     setHighlightedIndex(0);
@@ -69,15 +80,15 @@ export function ServiceAutocomplete({
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setIsOpen(true);
-      if (filteredServices.length > 0) {
-        setHighlightedIndex(index => Math.min(index + 1, filteredServices.length - 1));
+      if (visibleServices.length > 0) {
+        setHighlightedIndex(index => Math.min(index + 1, visibleServices.length - 1));
       }
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       setHighlightedIndex(index => Math.max(index - 1, 0));
-    } else if (event.key === 'Enter' && isOpen && filteredServices[highlightedIndex]) {
+    } else if (event.key === 'Enter' && isOpen && visibleServices[highlightedIndex]) {
       event.preventDefault();
-      selectService(filteredServices[highlightedIndex]);
+      selectService(visibleServices[highlightedIndex]);
     } else if (event.key === 'Escape') {
       setIsOpen(false);
     }
@@ -207,7 +218,7 @@ export function ServiceAutocomplete({
             </div>
           ) : (
             <>
-              {filteredServices.map((service, index) => {
+              {visibleServices.map((service, index) => {
                 const isZeroRate = service.defaultPrice === 0 && service.minPrice === 0;
                 return (
                   <button
@@ -244,6 +255,11 @@ export function ServiceAutocomplete({
                   </button>
                 );
               })}
+              {filteredServices.length > MAX_VISIBLE_RESULTS && (
+                <div style={{ padding: '0.45rem 0.7rem', fontSize: '11px', color: '#6B7280', background: '#F9FAFB', borderBottom: '1px solid #E5E7EB' }}>
+                  Showing top {MAX_VISIBLE_RESULTS} of {filteredServices.length} services — type keywords to narrow down.
+                </div>
+              )}
               {onSelectOther && (
                 <button
                   type="button"

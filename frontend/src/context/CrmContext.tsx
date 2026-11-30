@@ -184,10 +184,10 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (path.startsWith('/clients')) return ['clients', 'quotations', 'invoices', 'payments'];
     if (path === '/services') return ['services'];
     if (path.startsWith('/packages')) return ['packages', 'services'];
-    if (path === '/quotations/new') return ['clients', 'services', 'packages', 'settings'];
+    if (path === '/quotations/new') return ['clients', 'services', 'packages', 'quotations', 'settings'];
     if (path === '/quotations') return ['clients', 'quotations'];
     if (path.startsWith('/quotations/')) return ['clients', 'quotations', 'settings'];
-    if (path === '/invoices/new') return ['clients', 'services', 'packages', 'quotations', 'settings'];
+    if (path === '/invoices/new') return ['clients', 'services', 'packages', 'quotations', 'invoices', 'settings'];
     if (path === '/invoices') return ['clients', 'quotations', 'invoices'];
     if (path.startsWith('/invoices/')) return ['clients', 'quotations', 'invoices', 'payments', 'settings'];
     if (path === '/payments') return ['payments', 'invoices', 'clients'];
@@ -223,33 +223,23 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setIsLoading(true);
     setError(null);
-    const shouldLoadFullServices = pathname === '/services'
-      || pathname.startsWith('/packages')
-      || pathname === '/quotations/new'
-      || pathname === '/invoices/new'
-      || pathname === '/retainers';
 
     const loadPromise = (async () => {
       try {
         const fetchServices = async (): Promise<any[]> => {
-          if (!shouldLoadFullServices) {
-            const response = await servicesApi.list({ page: 1, page_size: 200 });
-            return response.items || [];
-          }
-
-        let all: any[] = [];
-        let page = 1;
-        let total = 0;
-        do {
-          const res = await servicesApi.list({ page, page_size: 200 });
-          const items = res.items || [];
-          all = all.concat(items);
-          total = res.total || 0;
-          page += 1;
-          if (items.length === 0) break;
-        } while (all.length < total);
-        return all;
-      };
+          let all: any[] = [];
+          let page = 1;
+          let total = 0;
+          do {
+            const res = await servicesApi.list({ page, page_size: 500 });
+            const items = res.items || [];
+            all = all.concat(items);
+            total = res.total || 0;
+            page += 1;
+            if (items.length === 0) break;
+          } while (all.length < total);
+          return all;
+        };
 
       const requestByResource: Record<string, () => Promise<any>> = {
         clients: () => clientsApi.list({ page: 1, page_size: 100 }),
@@ -259,10 +249,11 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           let page = 1;
           let total = 0;
           do {
-            const res = await packagesApi.list({ page, page_size: 200 });
+            const res = await packagesApi.list({ page, page_size: 500 });
             all = all.concat(res.items || []);
             total = res.total || 0;
             page += 1;
+            if ((res.items || []).length === 0) break;
           } while (all.length < total);
           return { items: all, total, page: 1, page_size: all.length };
         },
