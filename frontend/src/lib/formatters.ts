@@ -206,22 +206,31 @@ export function getNextDocumentNumber(
   prefix: string,
   startAt = 16
 ): string {
+  const existingSet = new Set(
+    existingNumbers
+      .filter((n): n is string => Boolean(n))
+      .map(n => n.trim().toLowerCase())
+  );
   let maxSeq = startAt - 1;
   const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const prefixRegex = new RegExp(`^${escapedPrefix}(\\d+)$`, 'i');
-  const trailingRegex = /-(\d+)$/;
 
   for (const raw of existingNumbers) {
     if (!raw) continue;
-    const trimmed = raw.trim();
-    const match = trimmed.match(prefixRegex) || trimmed.match(trailingRegex);
+    const match = raw.trim().match(prefixRegex);
     if (match) {
       const parsed = parseInt(match[1], 10);
-      if (!isNaN(parsed) && parsed > maxSeq) {
+      // Ignore legacy 4-digit timestamp suffixes (e.g. 8264, 5259) so sequential numbering stays 16, 17, 18...
+      if (!isNaN(parsed) && parsed >= startAt && parsed < 1000 && parsed > maxSeq) {
         maxSeq = parsed;
       }
     }
   }
 
-  return `${prefix}${maxSeq + 1}`;
+  let candidate = maxSeq + 1;
+  while (existingSet.has(`${prefix}${candidate}`.toLowerCase())) {
+    candidate += 1;
+  }
+
+  return `${prefix}${candidate}`;
 }

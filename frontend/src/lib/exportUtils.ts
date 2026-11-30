@@ -18,20 +18,63 @@ import { PDF_FONT, registerPdfFonts } from './pdfFonts';
  * Draws the authentic vector letterhead header & footer on a jsPDF document
  * Modeled from Hexns Letter Head (1).pdf
  */
+function drawPolygon(doc: jsPDF, points: Array<[number, number]>, offsetX: number, offsetY: number, scale: number) {
+  if (points.length === 0) return;
+  doc.moveTo(offsetX + points[0][0] * scale, offsetY + points[0][1] * scale);
+  for (let i = 1; i < points.length; i++) {
+    doc.lineTo(offsetX + points[i][0] * scale, offsetY + points[i][1] * scale);
+  }
+  doc.fill();
+}
+
 function drawLetterheadHeaderAndFooter(doc: jsPDF) {
   const pageHeight = doc.internal.pageSize.height;
   const pageWidth = doc.internal.pageSize.width;
 
-  // Header: Logo Text & Visual Mark
-  doc.setFont(PDF_FONT, 'bold');
-  doc.setFontSize(18);
-  doc.setTextColor(0, 132, 255); // #0084FF
-  doc.text("HEXNS", 14, 18);
+  // Header: Vector Hexns Geometric Icon Mark + Wordmark (from hexns_logo.svg)
+  const logoX = 14;
+  const logoY = 11.5;
+  const logoScale = 0.29;
 
-  doc.setFont(PDF_FONT, 'bold');
-  doc.setFontSize(8.5);
+  const ribbonPoints: Array<[number, number]> = [
+    [10.123, 0],
+    [10.123, 10.276],
+    [20.364, 10.276],
+    [30.633, 21.806],
+    [30.633, 37.153],
+    [20.51, 37.153],
+    [20.62, 21.555],
+    [10.924, 21.555],
+    [10.923, 37.153],
+    [0, 37.153],
+    [0, 21.555],
+    [8.534, 21.555],
+    [0, 10.276],
+    [0, 0],
+  ];
+  const nodePoints: Array<[number, number]> = [
+    [31.199, 2.137],
+    [24.21, 3.454],
+    [21.856, 10.165],
+    [26.491, 15.559],
+    [33.48, 14.242],
+    [35.834, 7.531],
+  ];
+
+  doc.setFillColor(28, 32, 36); // #1C2024
+  drawPolygon(doc, ribbonPoints, logoX, logoY, logoScale);
+  doc.setFillColor(0, 132, 255); // #0084FF
+  drawPolygon(doc, nodePoints, logoX, logoY, logoScale);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16.5);
+  doc.setTextColor(0, 132, 255); // #0084FF
+  doc.text("HEXNS", logoX + 38.89 * logoScale, logoY + 26.8 * logoScale);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
   doc.setTextColor(28, 32, 36);
-  doc.text("Mediaworks", 14.2, 23);
+  doc.text("Mediaworks", logoX + 39.8 * logoScale, logoY + 37.2 * logoScale);
 
   // Top Divider Line
   doc.setDrawColor(28, 32, 36);
@@ -44,16 +87,16 @@ function drawLetterheadHeaderAndFooter(doc: jsPDF) {
   doc.line(14, pageHeight - 32, pageWidth - 14, pageHeight - 32);
 
   // Company Name & LLPIN
-  doc.setFont(PDF_FONT, 'bold');
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(28, 32, 36);
   doc.text("Hexns Mediaworks LLP | LLPIN: ACR-0880", pageWidth / 2, pageHeight - 27, { align: 'center' });
 
   // Registered Office
-  doc.setFont(PDF_FONT, 'normal');
+  doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(28, 32, 36);
-  doc.text("Registered Office: Near Vasant Bahar Road, New Shahupuri, Kolhapur – 416002, Maharashtra", pageWidth / 2, pageHeight - 23, { align: 'center' });
+  doc.text("Registered Office: Near Vasant Bahar Road, New Shahupuri, Kolhapur - 416002, Maharashtra", pageWidth / 2, pageHeight - 23, { align: 'center' });
 
   // Contacts
   doc.text("+91 90491 02142 | +91 98220 02142   admin@hexnsmedia.com   www.hexnsmedia.com", pageWidth / 2, pageHeight - 19, { align: 'center' });
@@ -93,15 +136,15 @@ export function generateQuotationPDF(quotation: Quotation, _settings: CompanySet
   drawLetterheadHeaderAndFooter(doc);
 
   // Document Title & Reference
-  doc.setFont(PDF_FONT, 'bold');
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
   doc.text("COMMERCIAL QUOTATION", 14, 36);
 
   doc.setFontSize(9);
-  doc.setFont(PDF_FONT, 'bold');
+  doc.setFont('helvetica', 'bold');
   doc.text(`Quotation #: ${quotation.quotationNumber}`, 140, 36);
-  doc.setFont(PDF_FONT, 'normal');
+  doc.setFont('helvetica', 'normal');
   doc.text(`Date: ${formatDate(quotation.quotationDate)}`, 140, 41);
   doc.text(`Valid Until: ${formatDate(quotation.validUntil)}`, 140, 46);
 
@@ -120,21 +163,21 @@ export function generateQuotationPDF(quotation: Quotation, _settings: CompanySet
 
   doc.setFillColor(lightBg[0], lightBg[1], lightBg[2]);
   doc.roundedRect(14, 40, 110, boxHeight, 2, 2, 'F');
-  doc.setFont(PDF_FONT, 'bold');
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
   doc.text("QUOTED TO:", 18, 46);
   doc.text(quotation.clientName, 18, 51);
   let qClientY = 56;
   if (brandName && brandName.toLowerCase() !== quotation.clientName.toLowerCase()) {
-    doc.setFont(PDF_FONT, 'normal');
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
     doc.text(`Brand: ${brandName}`, 18, qClientY);
     qClientY += 4.5;
   }
   if (clientAddress) {
-    doc.setFont(PDF_FONT, 'normal');
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
     const splitAddr = doc.splitTextToSize(clientAddress, 95);
@@ -142,19 +185,22 @@ export function generateQuotationPDF(quotation: Quotation, _settings: CompanySet
     qClientY += (splitAddr.length * 3.8);
   }
   if (clientPhone) {
-    doc.setFont(PDF_FONT, 'normal');
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
     doc.text(`Contact: ${clientPhone}`, 18, qClientY);
     qClientY += 4.5;
   }
   if (clientGstin) {
-    doc.setFont(PDF_FONT, 'bold');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.text("GSTIN: ", 18, qClientY);
-    doc.setFont(PDF_FONT, 'normal');
+    const gstLabel = "GSTIN: ";
+    const gstLabelWidth = doc.getTextWidth(gstLabel);
+    doc.text(gstLabel, 18, qClientY);
+    doc.setFont('helvetica', 'normal');
     doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
-    doc.text(clientGstin, 31, qClientY);
+    doc.text(clientGstin, 18 + gstLabelWidth, qClientY);
   }
 
   // Table of Items
@@ -301,15 +347,15 @@ export function generateInvoicePDF(invoice: Invoice, settings: CompanySettings, 
   drawLetterheadHeaderAndFooter(doc);
 
   // Document Title & Reference
-  doc.setFont(PDF_FONT, 'bold');
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
   doc.text(invoice.applyGst === false ? "COMMERCIAL INVOICE" : "TAX INVOICE", 14, 36);
 
   doc.setFontSize(9);
-  doc.setFont(PDF_FONT, 'bold');
+  doc.setFont('helvetica', 'bold');
   doc.text(`Invoice #: ${invoice.invoiceNumber}`, 140, 36);
-  doc.setFont(PDF_FONT, 'normal');
+  doc.setFont('helvetica', 'normal');
   doc.text(`Date: ${formatDate(invoice.invoiceDate)}`, 140, 41);
   doc.text(`Due Date: ${formatDate(invoice.dueDate)}`, 140, 46);
 
@@ -327,30 +373,32 @@ export function generateInvoicePDF(invoice: Invoice, settings: CompanySettings, 
 
   doc.setFillColor(lightBg[0], lightBg[1], lightBg[2]);
   doc.roundedRect(14, 40, 110, boxHeight, 2, 2, 'F');
-  doc.setFont(PDF_FONT, 'bold');
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
   doc.text("BILLED TO:", 18, 46);
   doc.text(clientDisplayName, 18, 51);
   let iClientY = 56;
   if (splitAddr.length > 0) {
-    doc.setFont(PDF_FONT, 'normal');
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
     doc.text(splitAddr, 18, iClientY);
     iClientY += splitAddr.length * 3.8;
   }
   if (clientGstin) {
-    doc.setFont(PDF_FONT, 'bold');
+    doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.text("GSTIN: ", 18, iClientY);
-    doc.setFont(PDF_FONT, 'normal');
+    const gstLabel = "GSTIN: ";
+    const gstLabelWidth = doc.getTextWidth(gstLabel);
+    doc.text(gstLabel, 18, iClientY);
+    doc.setFont('helvetica', 'normal');
     doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
-    doc.text(clientGstin, 31, iClientY);
+    doc.text(clientGstin, 18 + gstLabelWidth, iClientY);
     iClientY += 4.5;
   }
-  doc.setFont(PDF_FONT, 'normal');
+  doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
   doc.text(`Place of Supply: ${invoice.placeOfSupply || 'Maharashtra (27)'}`, 18, iClientY);
