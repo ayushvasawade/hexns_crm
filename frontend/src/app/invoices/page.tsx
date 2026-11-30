@@ -14,14 +14,14 @@ import {
 } from 'lucide-react';
 import { useCrm } from '../../context/CrmContext';
 import { Invoice } from '../../types/crm';
-import { formatINR, formatDate } from '../../lib/formatters';
+import { formatINR, formatDate, getNextDocumentNumber } from '../../lib/formatters';
 import { isDateInRange } from '../../lib/financialCalculations';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 
 export default function InvoicesPage() {
   const router = useRouter();
-  const { invoices, updateInvoiceStatus, recordPayment, addInvoice } = useCrm();
+  const { invoices, settings, updateInvoiceStatus, recordPayment, addInvoice } = useCrm();
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
@@ -51,8 +51,11 @@ export default function InvoicesPage() {
 
   const handleDuplicate = async (inv: Invoice) => {
     try {
-      const count = invoices.length + 48;
-      const newNum = `HEX/26-27/INV-${String(count).padStart(4, '0')}`;
+      const newNum = getNextDocumentNumber(
+        invoices.map(i => i.invoiceNumber),
+        settings.invoicePrefix || 'HEX-INV-',
+        16
+      );
       const newInv = await addInvoice({
         ...inv,
         invoiceNumber: newNum,

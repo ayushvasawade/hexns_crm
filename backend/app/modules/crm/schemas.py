@@ -54,6 +54,45 @@ class ClientBase(ApiSchema):
     default_payment_terms: str = ""
     status: str = "Active"
 
+    @model_validator(mode="before")
+    @classmethod
+    def coerce_null_strings(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        string_defaults = {
+            "brand_trade_name": "",
+            "brandTradeName": "",
+            "primary_contact_person": "",
+            "primaryContactPerson": "",
+            "official_phone": "",
+            "officialPhone": "",
+            "mobile": "",
+            "billing_email": "",
+            "billingEmail": "",
+            "registered_address": "",
+            "registeredAddress": "",
+            "city": "",
+            "state": "Maharashtra",
+            "pin_code": "",
+            "pinCode": "",
+            "place_of_supply": "Maharashtra (27)",
+            "placeOfSupply": "Maharashtra (27)",
+            "client_segment": "One-Off",
+            "clientSegment": "One-Off",
+            "industry_category": "",
+            "industryCategory": "",
+            "assigned_account_lead": "",
+            "assignedAccountLead": "",
+            "default_payment_terms": "",
+            "defaultPaymentTerms": "",
+            "status": "Active",
+        }
+        updated = dict(data)
+        for key, default in string_defaults.items():
+            if key in updated and updated[key] is None:
+                updated[key] = default
+        return updated
+
 
 class ClientCreate(ClientBase):
     pass
@@ -65,7 +104,7 @@ class ClientUpdate(ApiSchema):
     primary_contact_person: str | None = None
     official_phone: str | None = None
     mobile: str | None = None
-    billing_email: EmailStr | None = None
+    billing_email: str | None = None
     registered_address: str | None = None
     city: str | None = None
     state: str | None = None

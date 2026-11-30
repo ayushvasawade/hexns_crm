@@ -35,9 +35,9 @@ export const INITIAL_COMPANY_SETTINGS: CompanySettings = {
   defaultPaymentTerms: "Net 15",
   quotationTerms: "1. Quotation valid for 15 days from date of issue.\n2. 50% advance payable upon sign-off, remaining 50% before final production delivery.\n3. Revisions exceeding agreed scope billed at standard rate card.\n4. GST charged extra as applicable.",
   invoiceStatutoryNote: "Subject to Kolhapur jurisdiction. Tax payable under reverse charge: No.",
-  quotationPrefix: "HEX/26-27/Q-",
-  invoicePrefix: "HX-",
-  paymentPrefix: "HEX/REC-"
+  quotationPrefix: "HEX-QT-",
+  invoicePrefix: "HEX-INV-",
+  paymentPrefix: "HEX-REC-"
 };
 
 // HEXNS MEDIA --- CRM Service Rate Master (Sections 01 - 16)

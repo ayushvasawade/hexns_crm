@@ -200,3 +200,28 @@ export function formatNumberWithDecimals(val: number | null | undefined): string
     maximumFractionDigits: 2
   }).format(Number(val));
 }
+
+export function getNextDocumentNumber(
+  existingNumbers: Array<string | undefined | null>,
+  prefix: string,
+  startAt = 16
+): string {
+  let maxSeq = startAt - 1;
+  const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const prefixRegex = new RegExp(`^${escapedPrefix}(\\d+)$`, 'i');
+  const trailingRegex = /-(\d+)$/;
+
+  for (const raw of existingNumbers) {
+    if (!raw) continue;
+    const trimmed = raw.trim();
+    const match = trimmed.match(prefixRegex) || trimmed.match(trailingRegex);
+    if (match) {
+      const parsed = parseInt(match[1], 10);
+      if (!isNaN(parsed) && parsed > maxSeq) {
+        maxSeq = parsed;
+      }
+    }
+  }
+
+  return `${prefix}${maxSeq + 1}`;
+}

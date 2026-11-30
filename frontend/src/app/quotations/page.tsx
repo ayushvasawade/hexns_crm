@@ -15,14 +15,14 @@ import {
 } from 'lucide-react';
 import { useCrm } from '../../context/CrmContext';
 import { Quotation } from '../../types/crm';
-import { formatINR, formatDate } from '../../lib/formatters';
+import { formatINR, formatDate, getNextDocumentNumber } from '../../lib/formatters';
 import { isDateInRange } from '../../lib/financialCalculations';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 
 export default function QuotationsPage() {
   const router = useRouter();
-  const { quotations, updateQuotationStatus, addQuotation, convertQuotationToInvoice } = useCrm();
+  const { quotations, settings, updateQuotationStatus, addQuotation, convertQuotationToInvoice } = useCrm();
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
@@ -49,8 +49,11 @@ export default function QuotationsPage() {
 
   const handleDuplicate = async (quote: Quotation) => {
     try {
-      const dupCount = quotations.length + 91;
-      const dupNumber = `HEX/26-27/Q-${String(dupCount).padStart(4, '0')}`;
+      const dupNumber = getNextDocumentNumber(
+        quotations.map(q => q.quotationNumber),
+        settings.quotationPrefix || 'HEX-QT-',
+        16
+      );
       const newQuote = await addQuotation({
         ...quote,
         quotationNumber: dupNumber,

@@ -828,9 +828,9 @@ def default_company_settings(owner_id: UUID) -> CompanySettings:
         default_payment_terms="Net 15",
         quotation_terms="1. Quotation valid for 15 days from date of issue.\n2. Revisions exceeding agreed scope billed at standard rate card.\n3. GST charged extra as applicable.",
         invoice_statutory_note="Subject to Kolhapur jurisdiction. Tax payable under reverse charge: No.",
-        quotation_prefix="HEX/26-27/Q-",
-        invoice_prefix="HX-",
-        payment_prefix="HEX/REC-",
+        quotation_prefix="HEX-QT-",
+        invoice_prefix="HEX-INV-",
+        payment_prefix="HEX-REC-",
     )
 
 

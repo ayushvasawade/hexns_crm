@@ -188,6 +188,12 @@ export async function fetchApi<T>(endpoint: string, options: FetchOptions = {}):
         errorMessage = body.error.message || errorMessage;
         errorCode = body.error.code || errorCode;
         errorDetails = body.error.details;
+        if (Array.isArray(errorDetails?.errors) && errorDetails.errors.length > 0) {
+          const fieldErrors = errorDetails.errors
+            .map((item: any) => `${item.field || 'field'}: ${item.message || 'invalid value'}`)
+            .join('; ');
+          errorMessage = `${errorMessage} (${fieldErrors})`;
+        }
       }
     }
 

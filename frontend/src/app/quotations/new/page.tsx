@@ -2,7 +2,7 @@
 
 
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 
 import Link from 'next/link';
 
@@ -42,7 +42,7 @@ import { useCrm } from '../../../context/CrmContext';
 
 import { DocumentLineItem, PriceTier } from '../../../types/crm';
 
-import { formatINR, formatDate, numberToWordsINR } from '../../../lib/formatters';
+import { formatINR, formatDate, numberToWordsINR, getNextDocumentNumber } from '../../../lib/formatters';
 
 import { Modal } from '../../../components/ui/Modal';
 
@@ -86,7 +86,7 @@ export default function QuotationBuilderPage() {
 
   const router = useRouter();
 
-  const { clients, services, packages, settings, isLoading, addQuotation, addClient, updateClient, addService } = useCrm();
+  const { clients, services, packages, quotations, settings, isLoading, addQuotation, addClient, updateClient, addService } = useCrm();
 
 
 
@@ -106,9 +106,20 @@ export default function QuotationBuilderPage() {
 
   // Stepper 2: Quotation Details
 
-  const defaultQuoteNum = `${settings.quotationPrefix}${String(Date.now()).slice(-4)}`;
+  const suggestedQuoteNum = useMemo(
+    () => getNextDocumentNumber(quotations.map(q => q.quotationNumber), settings.quotationPrefix || 'HEX-QT-', 16),
+    [quotations, settings.quotationPrefix]
+  );
 
-  const [quotationNumber, setQuotationNumber] = useState(defaultQuoteNum);
+  const [hasEditedQuoteNum, setHasEditedQuoteNum] = useState(false);
+
+  const [quotationNumber, setQuotationNumber] = useState(suggestedQuoteNum);
+
+  useEffect(() => {
+    if (!hasEditedQuoteNum) {
+      setQuotationNumber(suggestedQuoteNum);
+    }
+  }, [suggestedQuoteNum, hasEditedQuoteNum]);
 
   const [quotationDate, setQuotationDate] = useState(new Date().toISOString().split('T')[0]);
 
@@ -2168,7 +2179,10 @@ export default function QuotationBuilderPage() {
 
                 value={quotationNumber}
 
-                onChange={(e) => setQuotationNumber(e.target.value)}
+                onChange={(e) => {
+                  setHasEditedQuoteNum(true);
+                  setQuotationNumber(e.target.value);
+                }}
 
                 style={{ width: '100%', padding: '0.5rem', border: '1px solid #E5E7EB', borderRadius: '4px', marginTop: '4px', fontFamily: 'monospace' }}
 

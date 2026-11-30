@@ -54,6 +54,7 @@ import {
   toLineItemPayload,
 } from '../lib/adapters';
 import { useAuth } from './AuthContext';
+import { getNextDocumentNumber } from '../lib/formatters';
 
 interface CrmContextType {
   clients: Client[];
@@ -539,8 +540,11 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const quote = quotations.find(q => q.id === quotationId);
     if (!quote) throw new Error('Quotation not found');
 
-    const invCount = invoices.length + 48;
-    const invNumber = customInvNumber || `${settings.invoicePrefix}${String(invCount).padStart(4, '0')}`;
+    const invNumber = customInvNumber || getNextDocumentNumber(
+      invoices.map(i => i.invoiceNumber),
+      settings.invoicePrefix || 'HEX-INV-',
+      16
+    );
     const dueDate = customDueDate || new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0];
 
     // Backend endpoint: POST /api/v1/quotations/{id}/convert?invoice_number=...&due_date=...
@@ -565,7 +569,11 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const duplicateQuotation = async (id: string): Promise<Quotation> => {
     const quote = quotations.find(q => q.id === id);
     if (!quote) throw new Error('Quotation not found');
-    const newNum = `${settings.quotationPrefix}${String(Date.now()).slice(-4)}`;
+    const newNum = getNextDocumentNumber(
+      quotations.map(q => q.quotationNumber),
+      settings.quotationPrefix || 'HEX-QT-',
+      16
+    );
     return await addQuotation({
       ...quote,
       applyGst: quote.applyGst !== false,
@@ -618,7 +626,11 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const duplicateInvoice = async (id: string): Promise<Invoice> => {
     const inv = invoices.find(i => i.id === id);
     if (!inv) throw new Error('Invoice not found');
-    const newNum = `${settings.invoicePrefix}${String(Date.now()).slice(-4)}`;
+    const newNum = getNextDocumentNumber(
+      invoices.map(i => i.invoiceNumber),
+      settings.invoicePrefix || 'HEX-INV-',
+      16
+    );
     return await addInvoice({
       ...inv,
       applyGst: inv.applyGst !== false,

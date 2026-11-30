@@ -117,37 +117,41 @@ export default function DashboardPage() {
   const handleQuickAddClient = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newClientName) return;
-    await addClient({
-      legalEntityName: newClientName,
-      brandTradeName: newClientBrand || newClientName,
-      primaryContactPerson: newClientContact || "Account Lead",
-      officialPhone: "+91 22 2800 0000",
-      mobile: newClientMobile || "+91 98000 00000",
-      billingEmail: newClientEmail || "accounts@client.com",
-      registeredAddress: "Commercial Tower, Andheri East",
-      city: "Mumbai",
-      state: newClientState,
-      pinCode: "400069",
-      gstRegistered: Boolean(newClientGstin),
-      gstin: newClientGstin || "27AABCT0000A1Z5",
-      pan: newClientGstin ? newClientGstin.substring(2, 12) : "AABCT0000A",
-      stateCode: newClientState === 'Maharashtra' ? '27' : '29',
-      placeOfSupply: `${newClientState} (${newClientState === 'Maharashtra' ? '27' : '29'})`,
-      reverseCharge: false,
-      taxExempt: false,
-      clientSegment: 'One-Off',
-      industryCategory: 'General Business',
-      assignedAccountLead: 'Vikram Malhotra',
-      defaultPaymentTerms: '50% Advance + 50% Before Delivery',
-      status: 'Active'
-    });
-    setShowAddClientModal(false);
-    setNewClientName('');
-    setNewClientBrand('');
-    setNewClientContact('');
-    setNewClientMobile('');
-    setNewClientEmail('');
-    setNewClientGstin('');
+    try {
+      await addClient({
+        legalEntityName: newClientName,
+        brandTradeName: newClientBrand || newClientName,
+        primaryContactPerson: newClientContact || "Account Lead",
+        officialPhone: "+91 22 2800 0000",
+        mobile: newClientMobile || "+91 98000 00000",
+        billingEmail: newClientEmail || "accounts@client.com",
+        registeredAddress: "Commercial Tower, Andheri East",
+        city: "Mumbai",
+        state: newClientState,
+        pinCode: "400069",
+        gstRegistered: Boolean(newClientGstin),
+        gstin: newClientGstin || "27AABCT0000A1Z5",
+        pan: newClientGstin ? newClientGstin.substring(2, 12) : "AABCT0000A",
+        stateCode: newClientState === 'Maharashtra' ? '27' : '29',
+        placeOfSupply: `${newClientState} (${newClientState === 'Maharashtra' ? '27' : '29'})`,
+        reverseCharge: false,
+        taxExempt: false,
+        clientSegment: 'One-Off',
+        industryCategory: 'General Business',
+        assignedAccountLead: 'Vikram Malhotra',
+        defaultPaymentTerms: '50% Advance + 50% Before Delivery',
+        status: 'Active'
+      });
+      setShowAddClientModal(false);
+      setNewClientName('');
+      setNewClientBrand('');
+      setNewClientContact('');
+      setNewClientMobile('');
+      setNewClientEmail('');
+      setNewClientGstin('');
+    } catch (err: any) {
+      alert(err?.message || 'Failed to save client');
+    }
   };
 
   // Handle Quick Payment

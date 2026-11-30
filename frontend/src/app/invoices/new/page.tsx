@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useCrm } from '../../../context/CrmContext';
 import { DocumentLineItem } from '../../../types/crm';
-import { formatINR } from '../../../lib/formatters';
+import { formatINR, getNextDocumentNumber } from '../../../lib/formatters';
 import { PricingSelector } from '../../../components/document/PricingSelector';
 import { ServiceAutocomplete } from '../../../components/document/ServiceAutocomplete';
 import { Modal } from '../../../components/ui/Modal';
@@ -52,7 +52,7 @@ const BILLING_UNITS = [
 
 export default function NewInvoicePage() {
   const router = useRouter();
-  const { clients, services, packages, quotations, settings, isLoading, addInvoice, addClient, updateClient, addService } = useCrm();
+  const { clients, services, packages, quotations, invoices, settings, isLoading, addInvoice, addClient, updateClient, addService } = useCrm();
 
   const [selectedClientId, setSelectedClientId] = useState(clients[0]?.id || '');
   const [clientSearchTerm, setClientSearchTerm] = useState('');
@@ -81,8 +81,18 @@ export default function NewInvoicePage() {
   const [discountValue, setDiscountValue] = useState<number>(0);
   const [applyGst, setApplyGst] = useState<boolean>(true);
 
-  const nextInvNum = `${settings.invoicePrefix}${String(Date.now()).slice(-4)}`;
-  const [invoiceNumber, setInvoiceNumber] = useState(nextInvNum);
+  const suggestedInvNum = useMemo(
+    () => getNextDocumentNumber(invoices.map(i => i.invoiceNumber), settings.invoicePrefix || 'HEX-INV-', 16),
+    [invoices, settings.invoicePrefix]
+  );
+  const [hasEditedInvNum, setHasEditedInvNum] = useState(false);
+  const [invoiceNumber, setInvoiceNumber] = useState(suggestedInvNum);
+
+  useEffect(() => {
+    if (!hasEditedInvNum) {
+      setInvoiceNumber(suggestedInvNum);
+    }
+  }, [suggestedInvNum, hasEditedInvNum]);
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState(new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0]);
   const [projectTitle, setProjectTitle] = useState('Brand Retainer & Content Production');
@@ -912,7 +922,10 @@ export default function NewInvoicePage() {
             <input 
               type="text" 
               value={invoiceNumber}
-              onChange={(e) => setInvoiceNumber(e.target.value)}
+              onChange={(e) => {
+                setHasEditedInvNum(true);
+                setInvoiceNumber(e.target.value);
+              }}
               style={{ width: '100%', padding: '0.5rem', border: '1px solid #E5E7EB', borderRadius: '4px', marginTop: '4px', fontFamily: 'monospace' }}
             />
           </div>
