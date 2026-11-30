@@ -487,10 +487,14 @@ export function generateInvoicePDF(invoice: Invoice, settings: CompanySettings, 
   doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
   doc.text(`Amount in Words: ${numberToWordsINR(invoice.grandTotal)}`, 14, notesStartY);
 
-  // Terms / Notes & Optional Bank Settlement
+  // Optional Notes & Bank Settlement
+  let extraY = notesStartY + 6;
   doc.setFontSize(7.5);
   doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
-  doc.text(`Terms: ${invoice.paymentTerms || settings.defaultPaymentTerms || 'Net 15'} | ${invoice.notes || 'Thanks for your business.'}`, 14, notesStartY + 6);
+  if (invoice.notes?.trim()) {
+    doc.text(invoice.notes.trim(), 14, extraY);
+    extraY += 5;
+  }
 
   const bank = invoice.bankDetails || {};
   const bankItems: string[] = [];
@@ -502,7 +506,7 @@ export function generateInvoicePDF(invoice: Invoice, settings: CompanySettings, 
   if (upi) bankItems.push(`UPI: ${upi}`);
 
   if (bankItems.length > 0) {
-    doc.text(`Bank Settlement: ${bankItems.join(' | ')}`, 14, notesStartY + 11);
+    doc.text(`Bank Settlement: ${bankItems.join(' | ')}`, 14, extraY);
   }
 
   doc.save(`${invoice.invoiceNumber.replace(/[^a-zA-Z0-9-]/g, '_')}.pdf`);

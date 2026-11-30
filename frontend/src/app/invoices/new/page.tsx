@@ -96,7 +96,7 @@ export default function NewInvoicePage() {
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState(new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0]);
   const [projectTitle, setProjectTitle] = useState('Brand Retainer & Content Production');
-  const [notes, setNotes] = useState('Payment due within 15 days of invoice issue.');
+  const [notes, setNotes] = useState('');
 
   // Bank details state (optional, blank by default)
   const [bankName, setBankName] = useState('');
@@ -1378,9 +1378,9 @@ export default function NewInvoicePage() {
               </div>
             </div>
 
-            {/* Terms / Notes */}
+            {/* Optional Notes */}
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: '#4B5563' }}>Terms / Notes</label>
+              <label style={{ fontSize: '12px', fontWeight: 600, color: '#4B5563' }}>Notes (Optional)</label>
               <textarea
                 rows={2}
                 value={notes}

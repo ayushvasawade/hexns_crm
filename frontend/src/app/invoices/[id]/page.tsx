@@ -365,12 +365,9 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
             )}
           </div>
           <div>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#737373', textTransform: 'uppercase' }}>Campaign & Terms:</span>
+            <span style={{ fontSize: '11px', fontWeight: 700, color: '#737373', textTransform: 'uppercase' }}>Project & Settlement:</span>
             <div style={{ fontSize: '14px', fontWeight: 700, color: '#171717', marginTop: '2px' }}>{invoice.projectTitle}</div>
-            <div style={{ color: '#4B5563', marginTop: '4px' }}>
-              Payment Terms: {invoice.paymentTerms || settings.defaultPaymentTerms || 'Net 15'}
-            </div>
-            <div style={{ color: invoice.balanceDue > 0 ? '#B91C1C' : '#15803D', fontWeight: 700, marginTop: '2px' }}>
+            <div style={{ color: invoice.balanceDue > 0 ? '#B91C1C' : '#15803D', fontWeight: 700, marginTop: '4px' }}>
               Balance Due: {formatINR(invoice.balanceDue)}
             </div>
           </div>
