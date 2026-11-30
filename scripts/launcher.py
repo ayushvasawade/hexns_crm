@@ -279,6 +279,8 @@ def read_command_from_procfile(python: str) -> list[str]:
         for line in procfile.read_text(encoding="utf-8").splitlines():
             if line.startswith("web:"):
                 tokens = shlex.split(line[4:].strip())
+                if "&&" in tokens:
+                    tokens = tokens[tokens.index("&&") + 1 :]
                 if tokens and Path(tokens[0]).name == "uvicorn":
                     tokens = [python, "-m", "uvicorn"] + tokens[1:]
                 tokens = [token for token in tokens if not token.startswith("${PORT")]

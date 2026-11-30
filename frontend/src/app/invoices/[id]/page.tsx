@@ -401,29 +401,19 @@ export default function InvoiceDetailPage({ params }: { params: Promise<{ id: st
         }}>
           <div>
             <div style={{ fontSize: '16px', fontWeight: 700, color: '#171717' }}>
-              {invoice.clientName}
+              {invoice.clientName || clientBrand}
             </div>
-            {clientBrand && clientBrand.toLowerCase() !== invoice.clientName.toLowerCase() && (
-              <div style={{ fontSize: '12px', color: '#6B7280', marginTop: '1px' }}>
-                Brand: {clientBrand}
-              </div>
-            )}
             {clientAddress && (
               <div style={{ fontSize: '12.5px', color: '#4B5563', marginTop: '3px', whiteSpace: 'pre-line' }}>
                 {clientAddress}
               </div>
             )}
-            {clientPhone && (
-              <div style={{ fontSize: '12px', color: '#4B5563', marginTop: '2px' }}>
-                Contact: {clientPhone}
-              </div>
-            )}
-            {invoice.clientGstin && (
+            {invoice.clientGstin && invoice.clientGstin.toLowerCase() !== 'unregistered' && (
               <div style={{ fontSize: '12.5px', color: '#4B5563', marginTop: '3px' }}>
                 GSTIN {invoice.clientGstin}
               </div>
             )}
-            <div style={{ fontSize: '12.5px', color: '#171717', marginTop: clientAddress || clientPhone ? '0.75rem' : '1.25rem' }}>
+            <div style={{ fontSize: '12.5px', color: '#171717', marginTop: clientAddress ? '0.75rem' : '1.25rem' }}>
               Place Of Supply: {invoice.placeOfSupply || 'Maharashtra (27)'}
             </div>
           </div>

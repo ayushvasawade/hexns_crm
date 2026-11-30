@@ -356,21 +356,13 @@ export function generateInvoicePDF(invoice: Invoice, settings: CompanySettings, 
   doc.text(`BALANCE DUE ${formatNumberWithDecimals(balanceDue)}`, margin + contentWidth, 54, { align: 'right' });
 
   // 3. Client Information (Left)
+  const clientDisplayName = (invoice.clientName || client?.brandTradeName || '').trim();
   doc.setFont(PDF_FONT, 'bold');
   doc.setFontSize(11);
   doc.setTextColor(textDark[0], textDark[1], textDark[2]);
-  doc.text(invoice.clientName, margin, 62);
+  doc.text(clientDisplayName, margin, 62);
 
   let clientY = 66;
-  const clientBrand = (invoice.brandName || client?.brandTradeName || '').trim();
-  if (clientBrand && clientBrand.toLowerCase() !== invoice.clientName.toLowerCase()) {
-    doc.setFont(PDF_FONT, 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-    doc.text(`Brand: ${clientBrand}`, margin, clientY);
-    clientY += 4;
-  }
-
   const clientAddress = (invoice.clientAddress || client?.registeredAddress || '').trim();
   if (clientAddress) {
     doc.setFont(PDF_FONT, 'normal');
@@ -379,15 +371,6 @@ export function generateInvoicePDF(invoice: Invoice, settings: CompanySettings, 
     const splitAddr = doc.splitTextToSize(clientAddress, 75);
     doc.text(splitAddr, margin, clientY);
     clientY += (splitAddr.length * 3.8);
-  }
-
-  const clientPhone = (invoice.clientPhone || client?.mobile || client?.officialPhone || '').trim();
-  if (clientPhone) {
-    doc.setFont(PDF_FONT, 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(75, 85, 99);
-    doc.text(`Contact: ${clientPhone}`, margin, clientY);
-    clientY += 4;
   }
 
   if (invoice.clientGstin && invoice.clientGstin.toLowerCase() !== 'unregistered') {
