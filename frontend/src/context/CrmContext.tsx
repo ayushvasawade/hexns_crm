@@ -194,6 +194,7 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (path === '/retainers') return ['retainers', 'clients', 'services'];
     if (path === '/settings') return ['settings'];
     if (path === '/reports') return ['clients', 'quotations', 'invoices', 'expenses', 'settings'];
+    if (path === '/calendar' || path.startsWith('/calendar/')) return ['clients', 'quotations', 'invoices', 'payments'];
     return [];
   }, []);
 

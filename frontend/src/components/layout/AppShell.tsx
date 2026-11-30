@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, 
+  CalendarDays,
   Receipt, 
   Users, 
   Layers, 
@@ -83,6 +84,17 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <div className={styles.navItemLeft}>
               <LayoutDashboard size={18} />
               <span>Dashboard</span>
+            </div>
+          </Link>
+
+          <Link 
+            href="/calendar" 
+            className={`${styles.navItem} ${pathname.startsWith('/calendar') ? styles.navItemActive : ''}`}
+            onClick={() => setMobileOpen(false)}
+          >
+            <div className={styles.navItemLeft}>
+              <CalendarDays size={18} />
+              <span>Calendar</span>
             </div>
           </Link>
 
